@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vocabulary Quiz Adventure</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+
+        .score-board {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 15px;
+            display: flex;
+            justify-content: space-around;
+            color: white;
+            font-size: 1.2em;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+
+        .setup-screen, .quiz-screen {
+            display: none;
+        }
+
+        .setup-screen.active, .quiz-screen.active {
+            display: block;
+        }
+
+        .word-input-area {
+            margin-bottom: 20px;
+        }
+
+        .word-input-area h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: 'Arial', sans-serif;
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .helper-text {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .quiz-question {
+            margin-bottom: 25px;
+        }
+
+        .quiz-question h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+        }
+
+        .question-type {
+            display: inline-block;
+            background: #ffd700;
+            color: #333;
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .feedback.show {
+            display: block;
+        }
+
+        .feedback.correct {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+        }
+
+        .feedback.incorrect {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f5c6cb;
+        }
+
+        .feedback.hint {
+            background: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffeeba;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            margin: 10px 0;
+            display: none;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .celebration {
+            text-align: center;
+            font-size: 3em;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .celebration.show {
+            display: block;
+            animation: bounce 0.5s;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .progress-bar {
+            background: #e0e0e0;
+            border-radius: 10px;
+            height: 20px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100%;
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌟 Vocabulary Quiz Adventure 🌟</h1>
+        </div>
+
+        <!-- Setup Screen -->
+        <div class="card setup-screen active">
+            <div class="word-input-area">
+                <h3>Enter Your Vocabulary Words</h3>
+                <textarea id="wordInput" placeholder="Enter words, one per line. For example:
+magnificent
+courage
+endeavor
+persevere
+curious"></textarea>
+                <p class="helper-text">Type each word on a new line. You can add as many words as you want!</p>
+            </div>
+            <button onclick="startQuiz()">Start Quiz! 🚀</button>
+            <p style="margin-top: 20px; font-size: 0.75em; color: #aaa; text-align: right;">v1.4 – Fixed syntax error | Spelling guaranteed every word | Safari autocomplete fix | Audio replay</p>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div class="card quiz-screen">
+            <div class="score-board">
+                <div>⭐ Score: <span id="score">0</span></div>
+                <div>📝 Question: <span id="currentQuestion">1</span>/<span id="totalQuestions">0</span></div>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+
+            <div class="quiz-question">
+                <span class="question-type" id="questionType"></span>
+                <h2 id="questionText"></h2>
+                <input type="text" id="answerInput" placeholder="Type your answer here..."
+                       autocomplete="off"
+                       autocorrect="off"
+                       autocapitalize="off"
+                       spellcheck="false"
+                       name="answer-field-random"
+                       data-form-type="other">
+
+                <div class="button-group">
+                    <button id="replayBtn" onclick="speakWord()" style="display: none;">🔊 Replay Word</button>
+                    <button onclick="checkAnswer()">Check Answer ✓</button>
+                    <button onclick="getHint()">Get Hint 💡</button>
+                    <button onclick="nextQuestion()">Next Question →</button>
+                </div>
+            </div>
+
+            <div class="loading" id="loading">Thinking... 🤔</div>
+            <div class="celebration" id="celebration"></div>
+            <div class="feedback" id="feedback"></div>
+        </div>
+    </div>
+
+    <script>
+        // ─── State ────────────────────────────────────────────────
+        var vocabularyWords     = [];
+        var questionQueue       = [];
+        var currentQuestionIndex = 0;
+        var score               = 0;
+        var currentWord         = '';
+        var currentQuestionType = '';
+        var conversationHistory = [];
+
+        var otherQuestionTypes = ['meaning', 'sentence', 'synonym'];
+
+        // ─── Prompt builders (plain concatenation — no template braces) ─
+        function buildVerifyPrompt(word, qType, answer) {
+            return 'You are helping a 10-year-old learn vocabulary.\n'
+                 + 'The word is "' + word + '" and the question type is "' + qType + '".\n\n'
+                 + 'The student\'s answer is: "' + answer + '"\n\n'
+                 + 'Please verify if this answer is correct.\n'
+                 + 'Respond ONLY with a JSON object in this exact format (no other text, no markdown):\n'
+                 + '{"correct": true or false, "feedback": "friendly encouraging feedback for a 10-year-old", "explanation": "brief explanation of why it is right or wrong"}';
+        }
+
+        function buildHintPrompt(word, qType) {
+            return 'You are helping a 10-year-old learn vocabulary.\n'
+                 + 'The word is "' + word + '" and the question type is "' + qType + '".\n\n'
+                 + 'Please provide a helpful hint (not the full answer) that would help a 10-year-old figure out the answer.\n'
+                 + 'Respond ONLY with a JSON object in this exact format (no other text, no markdown):\n'
+                 + '{"hint": "your helpful age-appropriate hint here"}';
+        }
+
+        // ─── Helpers ──────────────────────────────────────────────
+        function shuffle(arr) {
+            for (var i = arr.length - 1; i > 0; i--) {
+                var j = Math.floor(Math.random() * (i + 1));
+                var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+            }
+            return arr;
+        }
+
+        function buildQuestionQueue(words) {
+            var queue = [];
+            for (var i = 0; i < words.length; i++) {
+                queue.push({ word: words[i], type: 'spelling' });
+                queue.push({ word: words[i], type: otherQuestionTypes[Math.floor(Math.random() * otherQuestionTypes.length)] });
+            }
+            return shuffle(queue);
+        }
+
+        // ─── Setup ────────────────────────────────────────────────
+        function startQuiz() {
+            var input = document.getElementById('wordInput').value.trim();
+            if (!input) { alert('Please enter at least one vocabulary word!'); return; }
+
+            vocabularyWords = input.split('\n');
+            var cleaned = [];
+            for (var i = 0; i < vocabularyWords.length; i++) {
+                var w = vocabularyWords[i].trim();
+                if (w.length > 0) cleaned.push(w);
+            }
+            vocabularyWords = cleaned;
+
+            if (vocabularyWords.length === 0) { alert('Please enter at least one vocabulary word!'); return; }
+
+            questionQueue = buildQuestionQueue(vocabularyWords);
+
+            document.querySelector('.setup-screen').classList.remove('active');
+            document.querySelector('.quiz-screen').classList.add('active');
+            document.getElementById('totalQuestions').textContent = questionQueue.length;
+            loadQuestion();
+        }
+
+        // ─── Quiz flow ────────────────────────────────────────────
+        function loadQuestion() {
+            if (currentQuestionIndex >= questionQueue.length) {
+                showFinalScore();
+                return;
+            }
+
+            var current         = questionQueue[currentQuestionIndex];
+            currentWord         = current.word;
+            currentQuestionType = current.type;
+
+            var questionText = '';
+            if (currentQuestionType === 'spelling') {
+                questionText = 'Listen to the word and spell it correctly:';
+                setTimeout(function(){ speakWord(); }, 500);
+            } else if (currentQuestionType === 'meaning') {
+                questionText = 'What does the word "' + currentWord + '" mean?';
+            } else if (currentQuestionType === 'sentence') {
+                questionText = 'Use the word "' + currentWord + '" in a sentence:';
+            } else if (currentQuestionType === 'synonym') {
+                questionText = 'Give me a synonym (similar word) for "' + currentWord + '":';
+            }
+
+            // Show/hide replay button
+            document.getElementById('replayBtn').style.display = (currentQuestionType === 'spelling') ? 'inline-block' : 'none';
+
+            document.getElementById('questionType').textContent = currentQuestionType.toUpperCase();
+            document.getElementById('questionText').textContent = questionText;
+
+            // Reset input – dynamic name defeats Safari autocomplete
+            var answerInput = document.getElementById('answerInput');
+            answerInput.value          = '';
+            answerInput.style.display  = 'block';
+            answerInput.setAttribute('name', 'answer-' + Date.now() + '-' + Math.random());
+
+            document.getElementById('feedback').classList.remove('show');
+            document.getElementById('celebration').classList.remove('show');
+            document.getElementById('currentQuestion').textContent = currentQuestionIndex + 1;
+
+            var pct = (currentQuestionIndex / questionQueue.length) * 100;
+            document.getElementById('progressFill').style.width   = pct + '%';
+            document.getElementById('progressFill').textContent   = Math.round(pct) + '%';
+        }
+
+        function speakWord() {
+            window.speechSynthesis.cancel();
+            var u = new SpeechSynthesisUtterance(currentWord);
+            u.rate   = 0.8;
+            u.pitch  = 1;
+            u.volume = 1;
+            window.speechSynthesis.speak(u);
+        }
+
+        // ─── Check answer ─────────────────────────────────────────
+        async function checkAnswer() {
+            var answer = document.getElementById('answerInput').value.trim();
+            if (!answer) { alert('Please enter an answer!'); return; }
+
+            showLoading(true);
+
+            var promptText = buildVerifyPrompt(currentWord, currentQuestionType, answer);
+            var messages   = conversationHistory.concat([{ role: 'user', content: promptText }]);
+
+            try {
+                var response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 1000,
+                        messages: messages
+                    })
+                });
+
+                var data        = await response.json();
+                var aiResponse  = '';
+                for (var i = 0; i < data.content.length; i++) {
+                    if (data.content[i].type === 'text') { aiResponse = data.content[i].text; break; }
+                }
+
+                conversationHistory.push(
+                    { role: 'user',      content: promptText },
+                    { role: 'assistant', content: aiResponse }
+                );
+
+                var cleanResponse = aiResponse.replace(/```json|```/g, '').trim();
+                var result        = JSON.parse(cleanResponse);
+
+                showFeedback(result.correct, result.feedback + '\n\n' + result.explanation);
+
+                if (result.correct) {
+                    score++;
+                    document.getElementById('score').textContent = score;
+                    showCelebration();
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showFeedback(false, 'Oops! Something went wrong. Please try again!');
+            }
+
+            showLoading(false);
+        }
+
+        // ─── Hint ─────────────────────────────────────────────────
+        async function getHint() {
+            showLoading(true);
+
+            var promptText = buildHintPrompt(currentWord, currentQuestionType);
+            var messages   = conversationHistory.concat([{ role: 'user', content: promptText }]);
+
+            try {
+                var response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 1000,
+                        messages: messages
+                    })
+                });
+
+                var data        = await response.json();
+                var aiResponse  = '';
+                for (var i = 0; i < data.content.length; i++) {
+                    if (data.content[i].type === 'text') { aiResponse = data.content[i].text; break; }
+                }
+
+                conversationHistory.push(
+                    { role: 'user',      content: promptText },
+                    { role: 'assistant', content: aiResponse }
+                );
+
+                var cleanResponse = aiResponse.replace(/```json|```/g, '').trim();
+                var result        = JSON.parse(cleanResponse);
+
+                var feedbackEl       = document.getElementById('feedback');
+                feedbackEl.className  = 'feedback hint show';
+                feedbackEl.textContent = '💡 Hint: ' + result.hint;
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Oops! Could not get a hint. Please try again!');
+            }
+
+            showLoading(false);
+        }
+
+        // ─── Navigation ───────────────────────────────────────────
+        function nextQuestion() {
+            currentQuestionIndex++;
+            conversationHistory = [];
+            loadQuestion();
+        }
+
+        // ─── UI helpers ───────────────────────────────────────────
+        function showFeedback(isCorrect, message) {
+            var el      = document.getElementById('feedback');
+            el.className   = 'feedback show ' + (isCorrect ? 'correct' : 'incorrect');
+            el.textContent = message;
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').classList.toggle('show', show);
+        }
+
+        function showCelebration() {
+            var icons = ['🎉', '⭐', '🌟', '🎊', '✨', '🏆'];
+            var el    = document.getElementById('celebration');
+            el.textContent = icons[Math.floor(Math.random() * icons.length)];
+            el.classList.add('show');
+            setTimeout(function(){ el.classList.remove('show'); }, 1000);
+        }
+
+        // ─── Final score ──────────────────────────────────────────
+        function showFinalScore() {
+            var total      = questionQueue.length;
+            var percentage = Math.round((score / total) * 100);
+
+            var message = '';
+            if      (percentage >= 90) message = '🏆 Awesome! You\'re a vocabulary superstar!';
+            else if (percentage >= 70) message = '🌟 Great job! You did really well!';
+            else if (percentage >= 50) message = '👍 Good effort! Keep practicing!';
+            else                       message = '💪 Nice try! Practice makes perfect!';
+
+            document.getElementById('questionText').textContent  = 'Quiz Complete!';
+            document.getElementById('questionType').textContent  = 'FINISHED';
+            document.getElementById('answerInput').style.display = 'none';
+            document.querySelector('.button-group').innerHTML     = '<button onclick="location.reload()">Try Again! 🔄</button>';
+
+            var el       = document.getElementById('feedback');
+            el.className = 'feedback show correct';
+            el.innerHTML = '<h3>' + message + '</h3><p>Final Score: ' + score + ' out of ' + total + ' (' + percentage + '%)</p>';
+        }
+
+        // ─── Event listeners ──────────────────────────────────────
+        document.getElementById('answerInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') checkAnswer();
+        });
+
+        // Safari autocomplete: readonly trick
+        document.getElementById('answerInput').addEventListener('focus', function() {
+            this.removeAttribute('readonly');
+        });
+
+        window.addEventListener('load', function() {
+            var input = document.getElementById('answerInput');
+            input.setAttribute('readonly', 'readonly');
+            setTimeout(function(){ input.removeAttribute('readonly'); }, 100);
+        });
+    </script>
+</body>
+</html>
